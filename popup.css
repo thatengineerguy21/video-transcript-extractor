@@ -1,0 +1,263 @@
+/* ─── Coursera Transcript Extractor — Popup Styles ─── */
+
+:root {
+  --primary: #0056D2;
+  --primary-dark: #003FA3;
+  --primary-light: #E3F0FF;
+  --success: #2E7D32;
+  --success-bg: #E8F5E9;
+  --text-primary: #1A1A2E;
+  --text-secondary: #5A5A7A;
+  --text-muted: #8A8AA0;
+  --bg: #FFFFFF;
+  --bg-secondary: #F5F7FA;
+  --border: #E0E4EA;
+  --radius: 10px;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --transition: 0.2s ease;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 380px;
+  max-height: 520px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+/* ─── Header ───────────────────────────────────────── */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.header-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ─── Video info ───────────────────────────────────── */
+
+.video-info {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.video-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.extract-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ─── Toggle ───────────────────────────────────────── */
+
+.toggle-group {
+  display: flex;
+  padding: 10px 18px;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.toggle-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+
+.toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.toggle-btn.active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* ─── Transcript preview ───────────────────────────── */
+
+.preview-area {
+  padding: 10px 18px;
+}
+
+.transcript-box {
+  width: 100%;
+  height: 200px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: "Cascadia Code", "Fira Code", "Consolas", monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: none;
+  outline: none;
+  transition: border-color var(--transition);
+}
+
+.transcript-box:focus {
+  border-color: var(--primary);
+}
+
+.transcript-box::placeholder {
+  color: var(--text-muted);
+}
+
+/* ─── Stats ────────────────────────────────────────── */
+
+.stats {
+  padding: 2px 18px 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ─── Action buttons ───────────────────────────────── */
+
+.actions {
+  display: flex;
+  gap: 8px;
+  padding: 6px 18px 10px;
+}
+
+.btn {
+  flex: 1;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: center;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  box-shadow: var(--shadow-md);
+  filter: brightness(1.08);
+}
+
+.btn-secondary {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+/* ─── Extract button (full-width) ──────────────────── */
+
+.extract-row {
+  padding: 0 18px 14px;
+}
+
+.btn-extract {
+  width: 100%;
+  padding: 10px;
+  border: 2px dashed var(--primary);
+  border-radius: 8px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-extract:hover {
+  background: var(--primary);
+  color: #fff;
+  border-style: solid;
+}
+
+/* ─── Success flash ────────────────────────────────── */
+
+.flash {
+  padding: 8px 18px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--success);
+  background: var(--success-bg);
+  border-top: 1px solid var(--border);
+  transition: opacity 0.3s ease;
+}
+
+.flash.hidden {
+  display: none;
+}
+
+/* ─── Empty state ──────────────────────────────────── */
+
+.empty-state {
+  padding: 40px 30px;
+  text-align: center;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.empty-state .icon {
+  font-size: 36px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.empty-state .message {
+  font-size: 13px;
+}
+
+/* ─── Disabled state ───────────────────────────────── */
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=380" />
+  <title>Transcript Extractor</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-icon">📋</span>
+    <span class="header-title">Transcript Extractor</span>
+  </div>
+
+  <!-- Content container (shown when transcript exists) -->
+  <div id="content" style="display: none;">
+
+    <!-- Video info -->
+    <div class="video-info">
+      <div class="video-title" id="videoTitle">—</div>
+      <div class="extract-time" id="extractTime">—</div>
+    </div>
+
+    <!-- Toggle: timestamps vs plain -->
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="btnTimestamps" data-mode="timestamps">⏱ With timestamps</button>
+      <button class="toggle-btn" id="btnPlain" data-mode="plain">📝 Plain text</button>
+    </div>
+
+    <!-- Transcript preview -->
+    <div class="preview-area">
+      <textarea
+        class="transcript-box"
+        id="transcriptBox"
+        readonly
+        placeholder="Transcript will appear here..."
+      ></textarea>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats" id="stats">—</div>
+
+    <!-- Action buttons -->
+    <div class="actions">
+      <button class="btn btn-primary" id="btnCopy">📋 Copy to clipboard</button>
+      <button class="btn btn-secondary" id="btnDownload">⬇ Download .txt</button>
+    </div>
+
+    <!-- Extract button -->
+    <div class="extract-row">
+      <button class="btn-extract" id="btnExtract">🔄 Extract from current tab</button>
+    </div>
+
+    <!-- Success flash -->
+    <div class="flash hidden" id="flash">✓ Copied!</div>
+  </div>
+
+  <!-- Empty state (shown when no transcript stored) -->
+  <div id="emptyState" style="display: none;">
+    <div class="empty-state">
+      <span class="icon">📖</span>
+      <div class="message">
+        Navigate to a Coursera video page and click<br/>
+        <strong>"Extract Transcript"</strong> to begin.
+      </div>
+    </div>
+    <!-- Extract button is always available -->
+    <div class="extract-row">
+      <button class="btn-extract" id="btnExtractEmpty">🔄 Extract from current tab</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "Coursera Transcript Extractor",
+  "version": "1.0.0",
+  "description": "Extract full transcripts from Coursera video lectures with one click. Copy or download clean text for summarization.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "clipboardWrite",
+    "downloads",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.coursera.org/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.coursera.org/learn/*"],
+      "js": ["content_script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "icons/icon128.png"
+  }
+}
