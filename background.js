@@ -1,40 +1,179 @@
 /**
- * Coursera Transcript Extractor — Background Service Worker
+ * Coursera Transcript Extractor — Background Service Worker (v2)
  *
- * Minimal service worker that:
- * 1. Listens for "transcriptExtracted" messages and persists data to chrome.storage.local
- * 2. Shows a badge on the extension icon when a transcript is ready
+ * Handles:
+ * 1. "transcriptExtracted" messages — saves to storage + history
+ * 2. Badge indicator when transcript is ready
+ * 3. Alt+T keyboard shortcut to trigger extraction on the active tab
  */
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "transcriptExtracted") {
-    const { title, transcript, withTimestamps } = message.data;
+const MAX_HISTORY = 20;
+
+// ─── Save transcript to storage + history ─────────────────────────────
+function saveTranscript(data, sendResponse) {
+  const { title, transcript, withTimestamps, url, courseSlug } = data;
+  const extractedAt = new Date().toISOString();
+
+  const historyEntry = {
+    title: title || "Untitled Video",
+    transcript,
+    withTimestamps,
+    url: url || "",
+    courseSlug: courseSlug || "",
+    extractedAt
+  };
+
+  chrome.storage.local.get(["transcriptHistory"], (result) => {
+    let history = result.transcriptHistory || [];
+
+    // Remove duplicate if same URL exists
+    if (url) {
+      history = history.filter((h) => h.url !== url);
+    }
+
+    // Add new entry at the front
+    history.unshift(historyEntry);
+
+    // Cap at MAX_HISTORY
+    if (history.length > MAX_HISTORY) {
+      history = history.slice(0, MAX_HISTORY);
+    }
 
     const storagePayload = {
       lastTranscript: transcript,
       lastTranscriptWithTimestamps: withTimestamps,
       lastVideoTitle: title,
-      lastExtractedAt: new Date().toISOString()
+      lastExtractedAt: extractedAt,
+      lastVideoUrl: url || "",
+      transcriptHistory: history
     };
 
     chrome.storage.local.set(storagePayload, () => {
       // Show a ✓ badge for 5 seconds
       chrome.action.setBadgeText({ text: "✓" });
       chrome.action.setBadgeBackgroundColor({ color: "#0056D2" });
+      setTimeout(() => chrome.action.setBadgeText({ text: "" }), 5000);
 
-      setTimeout(() => {
-        chrome.action.setBadgeText({ text: "" });
-      }, 5000);
-
-      sendResponse({ success: true });
+      if (sendResponse) sendResponse({ success: true });
     });
+  });
+}
 
-    // Return true to keep the message channel open for the async sendResponse
-    return true;
+// ─── Message listener ─────────────────────────────────────────────────
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "transcriptExtracted") {
+    saveTranscript(message.data, sendResponse);
+    return true; // keep channel open for async
   }
 
   if (message.action === "clearBadge") {
     chrome.action.setBadgeText({ text: "" });
     sendResponse({ success: true });
   }
+
+  if (message.action === "clearHistory") {
+    chrome.storage.local.set({ transcriptHistory: [] }, () => {
+      sendResponse({ success: true });
+    });
+    return true;
+  }
 });
+
+// ─── Keyboard shortcut handler (Alt+T) ───────────────────────────────
+chrome.commands.onCommand.addListener((command) => {
+  if (command === "extract-transcript") {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (!tabs || !tabs[0]) return;
+      const tab = tabs[0];
+      if (!tab.url || !tab.url.includes("coursera.org")) return;
+
+      chrome.scripting.executeScript(
+        {
+          target: { tabId: tab.id },
+          func: triggerExtractionFromShortcut
+        },
+        (results) => {
+          if (chrome.runtime.lastError) return;
+          if (!results || !results[0] || !results[0].result) return;
+
+          const result = results[0].result;
+          if (result.error) return;
+
+          saveTranscript(result);
+        }
+      );
+    });
+  }
+});
+
+// ─── Extraction function injected by keyboard shortcut ────────────────
+// Must be self-contained (runs in page context via executeScript)
+function triggerExtractionFromShortcut() {
+  // ── Helpers ──
+  function cleanText(raw) {
+    if (!raw) return "";
+    return raw.replace(/\u200B/g, "").replace(/\u00A0/g, " ").trim();
+  }
+
+  function getVideoTitle() {
+    const h1 = document.querySelector("h1.video-name");
+    if (h1) return h1.textContent.trim();
+    const titleDiv = document.querySelector('[data-testid="video-item-title-and-attribution"] h1');
+    if (titleDiv) return titleDiv.textContent.trim();
+    return document.title.replace(/\s*[|\-]\s*Coursera\s*$/i, "").trim();
+  }
+
+  function getCourseSlug() {
+    const match = window.location.pathname.match(/\/learn\/([^/]+)/);
+    return match ? match[1] : "";
+  }
+
+  // ── Try DOM scraping first ──
+  const root = document.querySelector(".rc-Transcript");
+  if (root) {
+    const paragraphs = root.querySelectorAll(".rc-Paragraph");
+    if (paragraphs.length) {
+      const plainLines = [];
+      const timestampedLines = [];
+
+      paragraphs.forEach((para) => {
+        let timestamp = "";
+        const btn = para.querySelector(".timestamp");
+        if (btn) {
+          const srOnly = btn.querySelector(".sr-only");
+          const srText = srOnly ? srOnly.textContent : "";
+          timestamp = btn.textContent.replace(srText, "").trim();
+        }
+
+        let phraseSpans = para.querySelectorAll('.rc-Phrase .css-mlsl36');
+        if (!phraseSpans.length) phraseSpans = para.querySelectorAll('.rc-Phrase span[aria-hidden="true"]');
+        if (!phraseSpans.length) phraseSpans = para.querySelectorAll('.phrases span[aria-hidden="true"]');
+
+        const phrases = [];
+        phraseSpans.forEach((span) => {
+          const cleaned = cleanText(span.textContent);
+          if (cleaned) phrases.push(cleaned);
+        });
+
+        const lineText = phrases.join(" ");
+        if (!lineText) return;
+
+        plainLines.push(lineText);
+        timestampedLines.push(timestamp ? "[" + timestamp + "] " + lineText : lineText);
+      });
+
+      if (plainLines.length) {
+        return {
+          title: getVideoTitle(),
+          transcript: plainLines.join("\n"),
+          withTimestamps: timestampedLines.join("\n"),
+          url: window.location.href,
+          courseSlug: getCourseSlug()
+        };
+      }
+    }
+  }
+
+  // ── No transcript panel — return error (VTT fetch can't be done synchronously here) ──
+  return { error: "Transcript panel not found. Open the Transcript tab or use the extension popup." };
+}

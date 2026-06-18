@@ -12,6 +12,7 @@
   <div class="header">
     <span class="header-icon">📋</span>
     <span class="header-title">Transcript Extractor</span>
+    <span class="header-version">v2</span>
   </div>
 
   <!-- Content container (shown when transcript exists) -->
@@ -29,14 +30,15 @@
       <button class="toggle-btn" id="btnPlain" data-mode="plain">📝 Plain text</button>
     </div>
 
+    <!-- Search bar -->
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="🔍 Search transcript..." autocomplete="off" />
+      <span class="search-count" id="searchCount"></span>
+    </div>
+
     <!-- Transcript preview -->
     <div class="preview-area">
-      <textarea
-        class="transcript-box"
-        id="transcriptBox"
-        readonly
-        placeholder="Transcript will appear here..."
-      ></textarea>
+      <div class="transcript-box" id="transcriptBox" tabindex="0"></div>
     </div>
 
     <!-- Stats -->
@@ -44,13 +46,22 @@
 
     <!-- Action buttons -->
     <div class="actions">
-      <button class="btn btn-primary" id="btnCopy">📋 Copy to clipboard</button>
-      <button class="btn btn-secondary" id="btnDownload">⬇ Download .txt</button>
+      <button class="btn btn-primary" id="btnCopy">📋 Copy</button>
+      <button class="btn btn-secondary" id="btnDownload">⬇ Download</button>
     </div>
 
     <!-- Extract button -->
     <div class="extract-row">
       <button class="btn-extract" id="btnExtract">🔄 Extract from current tab</button>
+    </div>
+
+    <!-- History section -->
+    <div class="history-section" id="historySection" style="display: none;">
+      <div class="history-header">
+        <span class="history-title">📚 Recent Transcripts</span>
+        <button class="history-clear" id="btnClearHistory">Clear</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
     </div>
 
     <!-- Success flash -->
@@ -65,8 +76,10 @@
         Navigate to a Coursera video page and click<br/>
         <strong>"Extract Transcript"</strong> to begin.
       </div>
+      <div class="shortcut-hint">
+        Or press <kbd>Alt</kbd> + <kbd>T</kbd> on any video page
+      </div>
     </div>
-    <!-- Extract button is always available -->
     <div class="extract-row">
       <button class="btn-extract" id="btnExtractEmpty">🔄 Extract from current tab</button>
     </div>
