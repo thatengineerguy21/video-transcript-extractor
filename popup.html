@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=380" />
+  <meta name="viewport" content="width=400" />
   <title>Transcript Extractor</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
@@ -11,7 +11,13 @@
   <!-- ═══ CONSENT OVERLAY (shown on first use) ═══ -->
   <div id="consentOverlay" class="consent-overlay" style="display: none;">
     <div class="consent-container">
-      <div class="consent-icon">⚠️</div>
+      <div class="consent-icon">
+        <!-- Iconsax Linear: Shield-Tick (security/consent) -->
+        <svg class="icon-svg icon-warning" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.49 2.23 5.5 4.11c-1.15.43-2.09 1.79-2.09 3.01v7.43c0 1.18.78 2.73 1.73 3.44l4.3 3.21c1.41 1.06 3.73 1.06 5.14 0l4.3-3.21c.95-.71 1.73-2.26 1.73-3.44V7.12c0-1.23-.94-2.59-2.09-3.02l-4.99-1.87c-.85-.31-2.21-.31-3.04 0Z"/>
+          <path d="M12 12.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5ZM12 12.5v3"/>
+        </svg>
+      </div>
       <h2 class="consent-heading">Important — Please Read Before Using</h2>
 
       <div class="consent-body">
@@ -64,7 +70,13 @@
 
     <!-- Header -->
     <div class="header">
-      <span class="header-icon">📋</span>
+      <span class="header-icon">
+        <!-- Iconsax Linear: Document-Text (transcript/document) -->
+        <svg class="icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 7v10c0 3-1.5 5-5 5H8c-3.5 0-5-2-5-5V7c0-3 1.5-5 5-5h8c3.5 0 5 2 5 5Z"/>
+          <path d="M14.5 4.5v2c0 1.1.9 2 2 2h2M8 13h4M8 17h8"/>
+        </svg>
+      </span>
       <span class="header-title">Transcript Extractor</span>
       <span class="header-version">v2</span>
     </div>
@@ -80,13 +92,32 @@
 
       <!-- Toggle: timestamps vs plain -->
       <div class="toggle-group">
-        <button class="toggle-btn active" id="btnTimestamps" data-mode="timestamps">⏱ With timestamps</button>
-        <button class="toggle-btn" id="btnPlain" data-mode="plain">📝 Plain text</button>
+        <button class="toggle-btn active" id="btnTimestamps" data-mode="timestamps">
+          <!-- Iconsax Linear: Timer -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.75 13.25c0 4.83-3.92 8.75-8.75 8.75s-8.75-3.92-8.75-8.75S7.17 4.5 12 4.5s8.75 3.92 8.75 8.75Z"/>
+            <path d="M12 8v5.25M9 2h6"/>
+          </svg>
+          With timestamps
+        </button>
+        <button class="toggle-btn" id="btnPlain" data-mode="plain">
+          <!-- Iconsax Linear: Text -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.67 7.17V5.35c0-1.15.93-2.08 2.08-2.08h14.5c1.15 0 2.08.93 2.08 2.08v1.82M12 21.25V3.82M8.06 21.25h7.88"/>
+          </svg>
+          Plain text
+        </button>
       </div>
 
       <!-- Search bar -->
       <div class="search-bar">
-        <input type="text" id="searchInput" placeholder="🔍 Search transcript..." autocomplete="off" />
+        <div class="search-input-wrapper">
+          <!-- Iconsax Linear: Search-Normal -->
+          <svg class="icon-svg icon-search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11.5 21a9.5 9.5 0 1 0 0-19 9.5 9.5 0 0 0 0 19ZM22 22l-2-2"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search transcript..." autocomplete="off" />
+        </div>
         <span class="search-count" id="searchCount"></span>
       </div>
 
@@ -100,32 +131,79 @@
 
       <!-- Action buttons -->
       <div class="actions">
-        <button class="btn btn-primary" id="btnCopy">📋 Copy</button>
-        <button class="btn btn-secondary" id="btnDownload">⬇ Download</button>
+        <button class="btn btn-primary" id="btnCopy">
+          <!-- Iconsax Linear: Copy -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 12.9v4.2c0 3.5-1.4 4.9-4.9 4.9H6.9C3.4 22 2 20.6 2 17.1v-4.2C2 9.4 3.4 8 6.9 8h4.2c3.5 0 4.9 1.4 4.9 4.9Z"/>
+            <path d="M22 6.9v4.2c0 3.5-1.4 4.9-4.9 4.9H16v-3.1C16 9.4 14.6 8 11.1 8H8V6.9C8 3.4 9.4 2 12.9 2h4.2C20.6 2 22 3.4 22 6.9Z"/>
+          </svg>
+          Copy
+        </button>
+        <button class="btn btn-secondary" id="btnDownload">
+          <!-- Iconsax Linear: Document-Download -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11v6l2-2M9 17l-2-2"/>
+            <path d="M22 10v5c0 5-2 7-7 7H9c-5 0-7-2-7-7V9c0-5 2-7 7-7h5"/>
+            <path d="M22 10h-4c-3 0-4-1-4-4V2l8 8Z"/>
+          </svg>
+          Download
+        </button>
       </div>
 
       <!-- Extract button -->
       <div class="extract-row">
-        <button class="btn-extract" id="btnExtract">🔄 Extract from current tab</button>
+        <button class="btn-extract" id="btnExtract">
+          <!-- Iconsax Linear: Refresh-2 -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12c0 5.52-4.48 10-10 10s-8.89-5.56-8.89-5.56m0 0h4.52m-4.52 0v5M2 12C2 6.48 6.44 2 12 2c6.67 0 10 5.56 10 5.56m0 0v-5m0 5h-4.44"/>
+          </svg>
+          Extract from current tab
+        </button>
       </div>
 
       <!-- History section -->
       <div class="history-section" id="historySection" style="display: none;">
         <div class="history-header">
-          <span class="history-title">📚 Recent Transcripts</span>
-          <button class="history-clear" id="btnClearHistory">Clear</button>
+          <span class="history-title">
+            <!-- Iconsax Linear: Clock -->
+            <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2s10 4.48 10 10Z"/>
+              <path d="m15.71 15.18-3.1-1.85c-.54-.32-.98-1.09-.98-1.72V7.51"/>
+            </svg>
+            Recent Transcripts
+          </span>
+          <button class="history-clear" id="btnClearHistory">
+            <!-- Iconsax Linear: Trash -->
+            <svg class="icon-svg icon-inline" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 5.98c-3.33-.33-6.68-.5-10.02-.5-1.98 0-3.96.1-5.94.3L3 5.98M8.5 4.97l.22-1.31C8.88 2.71 9 2 10.69 2h2.62c1.69 0 1.82.75 1.97 1.67l.22 1.3M18.85 9.14l-.65 10.07C18.09 20.78 18 22 15.21 22H8.79C6 22 5.91 20.78 5.8 19.21L5.15 9.14M10.33 16.5h3.33M9.5 12.5h5"/>
+            </svg>
+            Clear
+          </button>
         </div>
         <div class="history-list" id="historyList"></div>
       </div>
 
       <!-- Success flash -->
-      <div class="flash hidden" id="flash">✓ Copied!</div>
+      <div class="flash hidden" id="flash">
+        <!-- Iconsax Linear: Tick-Circle -->
+        <svg class="icon-svg icon-inline icon-success" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10Z"/>
+          <path d="m7.75 12 2.83 2.83 5.67-5.66"/>
+        </svg>
+        Copied!
+      </div>
     </div>
 
     <!-- Empty state (shown when no transcript stored) -->
     <div id="emptyState" style="display: none;">
       <div class="empty-state">
-        <span class="icon">📖</span>
+        <span class="icon">
+          <!-- Iconsax Linear: Book-1 (reading/transcript) -->
+          <svg class="icon-svg icon-empty" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.74V4.67c0-1.2-.98-2.09-2.17-1.99h-.06c-2.1.18-5.29 1.25-7.07 2.37l-.17.11a.948.948 0 0 1-1.06 0l-.25-.15C9.44 3.9 6.26 2.84 4.16 2.67 2.97 2.57 2 3.47 2 4.66v12.08c0 .96.78 1.86 1.74 1.97l.29.04c2.17.29 5.52 1.39 7.44 2.44l.04.02c.28.16.72.16.98 0 1.92-1.06 5.28-2.17 7.46-2.46l.31-.04A1.99 1.99 0 0 0 22 16.74Z"/>
+            <path d="M12 5.49v15M7.75 8.49H5.5M8.5 11.49h-3"/>
+          </svg>
+        </span>
         <div class="message">
           Navigate to a video lecture page and click<br/>
           <strong>"Extract Transcript"</strong> to begin.
@@ -135,7 +213,13 @@
         </div>
       </div>
       <div class="extract-row">
-        <button class="btn-extract" id="btnExtractEmpty">🔄 Extract from current tab</button>
+        <button class="btn-extract" id="btnExtractEmpty">
+          <!-- Iconsax Linear: Refresh-2 -->
+          <svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12c0 5.52-4.48 10-10 10s-8.89-5.56-8.89-5.56m0 0h4.52m-4.52 0v5M2 12C2 6.48 6.44 2 12 2c6.67 0 10 5.56 10 5.56m0 0v-5m0 5h-4.44"/>
+          </svg>
+          Extract from current tab
+        </button>
       </div>
     </div>
 

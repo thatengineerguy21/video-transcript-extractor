@@ -54,6 +54,13 @@
 
   function initMainApp() {
 
+  // ─── Iconsax Linear SVG icon templates (24x24 grid) ────────────────
+  const ICON = {
+    tick: '<svg class="icon-svg icon-inline icon-success" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10Z"/><path d="m7.75 12 2.83 2.83 5.67-5.66"/></svg>',
+    warning: '<svg class="icon-svg icon-inline" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v5M12 21.41H5.94c-3.47 0-4.92-2.48-3.24-5.51l3.12-5.62L8.76 5c1.78-3.21 4.7-3.21 6.48 0l2.94 5.29 3.12 5.62c1.68 3.03.22 5.51-3.24 5.51H12Z"/><path d="M11.995 17h.009"/></svg>',
+    refresh: '<svg class="icon-svg icon-inline icon-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12c0 5.52-4.48 10-10 10s-8.89-5.56-8.89-5.56m0 0h4.52m-4.52 0v5M2 12C2 6.48 6.44 2 12 2c6.67 0 10 5.56 10 5.56m0 0v-5m0 5h-4.44"/></svg>',
+  };
+
   // ─── DOM refs ───────────────────────────────────────────────────────
   const elContent        = document.getElementById("content");
   const elEmpty          = document.getElementById("emptyState");
@@ -125,7 +132,15 @@
   }
 
   function showFlash(msg) {
-    elFlash.textContent = msg;
+    const isWarning = msg.startsWith("warn:");
+    const cleanMsg = msg.replace(/^warn:/, "");
+    const icon = isWarning ? ICON.warning : ICON.tick;
+    elFlash.innerHTML = icon + ' <span>' + cleanMsg + '</span>';
+    if (isWarning) {
+      elFlash.style.color = 'var(--warning)';
+    } else {
+      elFlash.style.color = '';
+    }
     elFlash.classList.remove("hidden");
     setTimeout(() => elFlash.classList.add("hidden"), 2000);
   }
@@ -370,23 +385,23 @@
   // ─── Trigger extraction on the active tab ──────────────────────────
 
   function triggerExtraction(button) {
-    const originalText = button.innerHTML;
-    button.innerHTML = "⏳ Extracting...";
+    const originalHTML = button.innerHTML;
+    button.innerHTML = ICON.refresh + ' Extracting...';
     button.disabled = true;
 
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs || !tabs[0]) {
-        button.innerHTML = originalText;
+        button.innerHTML = originalHTML;
         button.disabled = false;
-        showFlash("⚠ No active tab found.");
+        showFlash("warn:No active tab found.");
         return;
       }
 
       const tab = tabs[0];
       if (!tab.url || !tab.url.includes("coursera.org")) {
-        button.innerHTML = originalText;
+        button.innerHTML = originalHTML;
         button.disabled = false;
-        showFlash("⚠ Navigate to a supported video page first.");
+        showFlash("warn:Navigate to a supported video page first.");
         return;
       }
 
@@ -394,31 +409,31 @@
         { target: { tabId: tab.id }, func: extractionScript },
         (results) => {
           if (chrome.runtime.lastError) {
-            button.innerHTML = originalText;
+            button.innerHTML = originalHTML;
             button.disabled = false;
-            showFlash("⚠ " + chrome.runtime.lastError.message);
+            showFlash("warn:" + chrome.runtime.lastError.message);
             return;
           }
 
           if (!results || !results[0] || !results[0].result) {
-            button.innerHTML = originalText;
+            button.innerHTML = originalHTML;
             button.disabled = false;
-            showFlash("⚠ Extraction failed — no results returned.");
+            showFlash("warn:Extraction failed — no results returned.");
             return;
           }
 
           const result = results[0].result;
 
           if (result.error) {
-            button.innerHTML = originalText;
+            button.innerHTML = originalHTML;
             button.disabled = false;
-            showFlash("⚠ " + result.error);
+            showFlash("warn:" + result.error);
             return;
           }
 
           // If we got a direct transcript (DOM scraping worked)
           if (result.transcript) {
-            button.innerHTML = originalText;
+            button.innerHTML = originalHTML;
             button.disabled = false;
             saveAndDisplay(result);
             return;
@@ -426,16 +441,16 @@
 
           // If panel was just opened, retry after a delay
           if (result.retryNeeded) {
-            button.innerHTML = "⏳ Opening panel...";
+            button.innerHTML = ICON.refresh + ' Opening panel...';
             setTimeout(() => {
               chrome.scripting.executeScript(
                 { target: { tabId: tab.id }, func: extractionScript },
                 (retryResults) => {
-                  button.innerHTML = originalText;
+                  button.innerHTML = originalHTML;
                   button.disabled = false;
 
                   if (!retryResults || !retryResults[0] || !retryResults[0].result) {
-                    showFlash("⚠ Panel opened but transcript not ready. Try again.");
+                    showFlash("warn:Panel opened but transcript not ready. Try again.");
                     return;
                   }
 
@@ -443,7 +458,7 @@
                   if (retryResult.transcript) {
                     saveAndDisplay(retryResult);
                   } else {
-                    showFlash("⚠ Panel opened but transcript not loaded yet. Try again.");
+                    showFlash("warn:Panel opened but transcript not loaded yet. Try again.");
                   }
                 }
               );
@@ -451,9 +466,9 @@
             return;
           }
 
-          button.innerHTML = originalText;
+          button.innerHTML = originalHTML;
           button.disabled = false;
-          showFlash("⚠ Could not extract transcript.");
+          showFlash("warn:Could not extract transcript.");
         }
       );
     });
@@ -482,7 +497,7 @@
     }, () => {
       // Reload from storage to get updated history
       loadStorage();
-      showFlash("✓ Transcript extracted!");
+      showFlash("Transcript extracted!");
     });
   }
 
@@ -494,7 +509,7 @@
 
     try {
       await navigator.clipboard.writeText(text);
-      showFlash("✓ Copied!");
+      showFlash("Copied!");
     } catch (err) {
       // Fallback: create temporary textarea
       const temp = document.createElement("textarea");
@@ -503,7 +518,7 @@
       temp.select();
       document.execCommand("copy");
       document.body.removeChild(temp);
-      showFlash("✓ Copied!");
+      showFlash("Copied!");
     }
   }
 
@@ -522,7 +537,7 @@
 
     chrome.downloads.download({ url: url, filename: filename, saveAs: true }, () => {
       URL.revokeObjectURL(url);
-      showFlash("✓ Download started!");
+      showFlash("Download started!");
     });
   }
 
@@ -562,7 +577,7 @@
     chrome.runtime.sendMessage({ action: "clearHistory" }, () => {
       historyData = [];
       renderHistory();
-      showFlash("✓ History cleared!");
+      showFlash("History cleared!");
     });
   }
 

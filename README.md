@@ -1,3 +1,13 @@
+> **📚 EDUCATIONAL PURPOSE ONLY**
+>
+> This extension is created **purely for educational and demonstration purposes**. It serves as a practical
+> example of how a Chrome extension (Manifest V3) can be built to interact with web pages — covering concepts
+> such as DOM parsing, content scripts, background service workers, browser storage, and popup UI design.
+> It is intended as a learning resource for developers exploring browser extension development and should
+> **not** be used to violate any platform's Terms of Service. Use responsibly and at your own discretion.
+
+---
+
 > **⚠️ IMPORTANT LEGAL NOTICE**
 >
 > This extension may conflict with Coursera's Terms of Use. Specifically, Coursera's Acceptable Use Policy
