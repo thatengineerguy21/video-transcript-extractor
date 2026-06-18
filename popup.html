@@ -8,82 +8,138 @@
 </head>
 <body>
 
-  <!-- Header -->
-  <div class="header">
-    <span class="header-icon">📋</span>
-    <span class="header-title">Transcript Extractor</span>
-    <span class="header-version">v2</span>
+  <!-- ═══ CONSENT OVERLAY (shown on first use) ═══ -->
+  <div id="consentOverlay" class="consent-overlay" style="display: none;">
+    <div class="consent-container">
+      <div class="consent-icon">⚠️</div>
+      <h2 class="consent-heading">Important — Please Read Before Using</h2>
+
+      <div class="consent-body">
+        <p class="consent-highlight">
+          This extension extracts transcript text that is already visible on your screen from video lecture pages. 
+          <strong>By using this tool, you acknowledge the following:</strong>
+        </p>
+
+        <div class="consent-terms">
+          <p><strong>1. Terms of Service Awareness</strong></p>
+          <p>
+            Coursera's Terms of Use (§ Acceptable Use Policy, Section 3) prohibit automated content extraction, 
+            including screen scraping, without prior written consent. This extension may be considered automated 
+            extraction under those terms. You accept all risk associated with using this tool.
+          </p>
+
+          <p><strong>2. Personal &amp; Pedagogical Use Only</strong></p>
+          <p>
+            This tool is intended exclusively for individual note-taking, accessibility, and personal study 
+            while actively viewing content you are enrolled in. It must not be used for bulk scraping, 
+            content redistribution, commercial purposes, or training AI/ML models.
+          </p>
+
+          <p><strong>3. No Warranty &amp; Liability Waiver</strong></p>
+          <p>
+            This extension is provided "as-is" with no warranty of any kind. The developer(s) assume no liability 
+            for any consequences arising from your use of this tool, including but not limited to account 
+            suspension, termination, or legal action by Coursera, Inc.
+          </p>
+
+          <p><strong>4. Not Affiliated with Coursera</strong></p>
+          <p>
+            This project is not affiliated with, endorsed by, sponsored by, or approved by Coursera, Inc. 
+            "Coursera" is a registered trademark of Coursera, Inc.
+          </p>
+        </div>
+      </div>
+
+      <label class="consent-checkbox-label" id="consentCheckLabel">
+        <input type="checkbox" id="consentCheck" />
+        <span>I have read and understood the above. I accept full responsibility for my use of this extension.</span>
+      </label>
+
+      <button class="consent-btn" id="btnConsent" disabled>I Understand &amp; Agree</button>
+    </div>
   </div>
 
-  <!-- Content container (shown when transcript exists) -->
-  <div id="content" style="display: none;">
+  <!-- ═══ MAIN APP (hidden until consent given) ═══ -->
+  <div id="mainApp" style="display: none;">
 
-    <!-- Video info -->
-    <div class="video-info">
-      <div class="video-title" id="videoTitle">—</div>
-      <div class="extract-time" id="extractTime">—</div>
+    <!-- Header -->
+    <div class="header">
+      <span class="header-icon">📋</span>
+      <span class="header-title">Transcript Extractor</span>
+      <span class="header-version">v2</span>
     </div>
 
-    <!-- Toggle: timestamps vs plain -->
-    <div class="toggle-group">
-      <button class="toggle-btn active" id="btnTimestamps" data-mode="timestamps">⏱ With timestamps</button>
-      <button class="toggle-btn" id="btnPlain" data-mode="plain">📝 Plain text</button>
-    </div>
+    <!-- Content container (shown when transcript exists) -->
+    <div id="content" style="display: none;">
 
-    <!-- Search bar -->
-    <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="🔍 Search transcript..." autocomplete="off" />
-      <span class="search-count" id="searchCount"></span>
-    </div>
-
-    <!-- Transcript preview -->
-    <div class="preview-area">
-      <div class="transcript-box" id="transcriptBox" tabindex="0"></div>
-    </div>
-
-    <!-- Stats -->
-    <div class="stats" id="stats">—</div>
-
-    <!-- Action buttons -->
-    <div class="actions">
-      <button class="btn btn-primary" id="btnCopy">📋 Copy</button>
-      <button class="btn btn-secondary" id="btnDownload">⬇ Download</button>
-    </div>
-
-    <!-- Extract button -->
-    <div class="extract-row">
-      <button class="btn-extract" id="btnExtract">🔄 Extract from current tab</button>
-    </div>
-
-    <!-- History section -->
-    <div class="history-section" id="historySection" style="display: none;">
-      <div class="history-header">
-        <span class="history-title">📚 Recent Transcripts</span>
-        <button class="history-clear" id="btnClearHistory">Clear</button>
+      <!-- Video info -->
+      <div class="video-info">
+        <div class="video-title" id="videoTitle">—</div>
+        <div class="extract-time" id="extractTime">—</div>
       </div>
-      <div class="history-list" id="historyList"></div>
+
+      <!-- Toggle: timestamps vs plain -->
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="btnTimestamps" data-mode="timestamps">⏱ With timestamps</button>
+        <button class="toggle-btn" id="btnPlain" data-mode="plain">📝 Plain text</button>
+      </div>
+
+      <!-- Search bar -->
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Search transcript..." autocomplete="off" />
+        <span class="search-count" id="searchCount"></span>
+      </div>
+
+      <!-- Transcript preview -->
+      <div class="preview-area">
+        <div class="transcript-box" id="transcriptBox" tabindex="0"></div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats" id="stats">—</div>
+
+      <!-- Action buttons -->
+      <div class="actions">
+        <button class="btn btn-primary" id="btnCopy">📋 Copy</button>
+        <button class="btn btn-secondary" id="btnDownload">⬇ Download</button>
+      </div>
+
+      <!-- Extract button -->
+      <div class="extract-row">
+        <button class="btn-extract" id="btnExtract">🔄 Extract from current tab</button>
+      </div>
+
+      <!-- History section -->
+      <div class="history-section" id="historySection" style="display: none;">
+        <div class="history-header">
+          <span class="history-title">📚 Recent Transcripts</span>
+          <button class="history-clear" id="btnClearHistory">Clear</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <!-- Success flash -->
+      <div class="flash hidden" id="flash">✓ Copied!</div>
     </div>
 
-    <!-- Success flash -->
-    <div class="flash hidden" id="flash">✓ Copied!</div>
-  </div>
+    <!-- Empty state (shown when no transcript stored) -->
+    <div id="emptyState" style="display: none;">
+      <div class="empty-state">
+        <span class="icon">📖</span>
+        <div class="message">
+          Navigate to a video lecture page and click<br/>
+          <strong>"Extract Transcript"</strong> to begin.
+        </div>
+        <div class="shortcut-hint">
+          Or press <kbd>Alt</kbd> + <kbd>T</kbd> on any video page
+        </div>
+      </div>
+      <div class="extract-row">
+        <button class="btn-extract" id="btnExtractEmpty">🔄 Extract from current tab</button>
+      </div>
+    </div>
 
-  <!-- Empty state (shown when no transcript stored) -->
-  <div id="emptyState" style="display: none;">
-    <div class="empty-state">
-      <span class="icon">📖</span>
-      <div class="message">
-        Navigate to a Coursera video page and click<br/>
-        <strong>"Extract Transcript"</strong> to begin.
-      </div>
-      <div class="shortcut-hint">
-        Or press <kbd>Alt</kbd> + <kbd>T</kbd> on any video page
-      </div>
-    </div>
-    <div class="extract-row">
-      <button class="btn-extract" id="btnExtractEmpty">🔄 Extract from current tab</button>
-    </div>
-  </div>
+  </div><!-- /mainApp -->
 
   <script src="popup.js"></script>
 </body>

@@ -1,15 +1,58 @@
 /**
- * Coursera Transcript Extractor — Popup Script (v2)
+ * Transcript Extractor for Video Lectures — Popup Script (v2)
  *
- * New features:
- * 1. VTT-based extraction via popup "Extract" button
- * 2. Transcript history (last 20 videos)
- * 3. Search within transcript with highlighting
- * 4. Improved extraction with VTT + DOM + auto-open pipeline
+ * Design principle: DOM-parsing only. This extension NEVER makes API calls
+ * to Coursera's servers. It only reads text already rendered in the DOM.
+ *
+ * Features:
+ * 1. Transcript history (last 20 videos)
+ * 2. Search within transcript with highlighting
+ * 3. DOM-only extraction with auto-open panel fallback
+ * 4. First-run consent gate (user must agree before using)
  */
 
 (function () {
   "use strict";
+
+  // ─── Consent Gate ────────────────────────────────────────────────────
+  // Check if user has accepted the disclaimer. If not, show the consent
+  // overlay and block all functionality until they agree.
+
+  const elConsentOverlay = document.getElementById("consentOverlay");
+  const elMainApp        = document.getElementById("mainApp");
+  const elConsentCheck   = document.getElementById("consentCheck");
+  const btnConsent       = document.getElementById("btnConsent");
+
+  // Checkbox enables/disables the agree button
+  elConsentCheck.addEventListener("change", () => {
+    btnConsent.disabled = !elConsentCheck.checked;
+  });
+
+  // Agree button: save consent and show main app
+  btnConsent.addEventListener("click", () => {
+    if (!elConsentCheck.checked) return;
+    chrome.storage.local.set({ consentAccepted: true }, () => {
+      elConsentOverlay.style.display = "none";
+      elMainApp.style.display = "block";
+      initMainApp();
+    });
+  });
+
+  // On popup open: check consent status
+  chrome.storage.local.get("consentAccepted", (result) => {
+    if (result.consentAccepted) {
+      elConsentOverlay.style.display = "none";
+      elMainApp.style.display = "block";
+      initMainApp();
+    } else {
+      elConsentOverlay.style.display = "block";
+      elMainApp.style.display = "none";
+    }
+  });
+
+  // ─── Main App (only runs after consent) ─────────────────────────────
+
+  function initMainApp() {
 
   // ─── DOM refs ───────────────────────────────────────────────────────
   const elContent        = document.getElementById("content");
@@ -246,87 +289,8 @@
     );
   }
 
-  // ─── VTT parsing (for popup-side extraction) ────────────────────────
-
-  function parseVTT(vttText) {
-    const lines = vttText.split(/\r?\n/);
-    const cues = [];
-    let i = 0;
-
-    while (i < lines.length && !lines[i].includes("-->")) i++;
-
-    while (i < lines.length) {
-      const line = lines[i];
-      const match = line.match(
-        /(\d{2}):(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[.,](\d{3})/
-      );
-
-      if (match) {
-        const startSecs =
-          parseInt(match[1]) * 3600 +
-          parseInt(match[2]) * 60 +
-          parseInt(match[3]) +
-          parseInt(match[4]) / 1000;
-
-        i++;
-        const textParts = [];
-        while (i < lines.length && lines[i].trim() !== "" && !lines[i].includes("-->")) {
-          const cleaned = lines[i].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").trim();
-          if (cleaned) textParts.push(cleaned);
-          i++;
-        }
-
-        if (textParts.length > 0) {
-          cues.push({ startTime: startSecs, text: textParts.join(" ") });
-        }
-      } else {
-        i++;
-      }
-    }
-    return cues;
-  }
-
-  function formatTimestamp(totalSeconds) {
-    const hrs = Math.floor(totalSeconds / 3600);
-    const mins = Math.floor((totalSeconds % 3600) / 60);
-    const secs = Math.floor(totalSeconds % 60);
-    if (hrs > 0) return hrs + ":" + String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
-    return mins + ":" + String(secs).padStart(2, "0");
-  }
-
-  function mergeCuesIntoParagraphs(cues) {
-    if (!cues.length) return { plain: "", withTimestamps: "" };
-
-    const GAP_THRESHOLD = 2.0;
-    const paragraphs = [];
-    let currentParagraph = { startTime: cues[0].startTime, texts: [cues[0].text] };
-
-    for (let i = 1; i < cues.length; i++) {
-      const gap = cues[i].startTime - (cues[i - 1].startTime + 3);
-      if (gap > GAP_THRESHOLD) {
-        paragraphs.push(currentParagraph);
-        currentParagraph = { startTime: cues[i].startTime, texts: [cues[i].text] };
-      } else {
-        currentParagraph.texts.push(cues[i].text);
-      }
-    }
-    paragraphs.push(currentParagraph);
-
-    const plainLines = [];
-    const timestampedLines = [];
-    paragraphs.forEach((p) => {
-      const text = p.texts.join(" ");
-      const ts = formatTimestamp(p.startTime);
-      plainLines.push(text);
-      timestampedLines.push("[" + ts + "] " + text);
-    });
-
-    return { plain: plainLines.join("\n"), withTimestamps: timestampedLines.join("\n") };
-  }
-
   // ─── Extraction function (injected into page via executeScript) ────
-  // Must be entirely self-contained.
+  // Must be entirely self-contained. DOM-only — no fetch() calls.
 
   function extractionScript() {
     function cleanText(raw) {
@@ -347,29 +311,7 @@
       return match ? match[1] : "";
     }
 
-    // ── Try to get VTT URL ──
-    const tracks = document.querySelectorAll("video track[src]");
-    let vttUrl = null;
-    for (const track of tracks) {
-      const src = track.getAttribute("src");
-      if (src && (src.includes("subtitleAssetProxy") || src.includes("fileExtension=vtt"))) {
-        vttUrl = src;
-        break;
-      }
-    }
-    if (!vttUrl) {
-      for (const track of tracks) {
-        if (track.srclang === "en" || track.label === "English") {
-          vttUrl = track.getAttribute("src");
-          break;
-        }
-      }
-    }
-    if (!vttUrl && tracks.length > 0) {
-      vttUrl = tracks[0].getAttribute("src");
-    }
-
-    // ── Try DOM scraping ──
+    // ── DOM scraping (only method — no API calls) ──
     const root = document.querySelector(".rc-Transcript");
     if (root) {
       const paragraphs = root.querySelectorAll(".rc-Paragraph");
@@ -415,24 +357,14 @@
       }
     }
 
-    // ── Auto-open transcript panel ──
+    // ── Auto-open transcript panel if closed ──
     const panelBtn = document.querySelector('button[data-testid="item-tool-panel-button-transcript"]');
     if (panelBtn && panelBtn.getAttribute("aria-pressed") === "false") {
       panelBtn.click();
+      return { retryNeeded: true };
     }
 
-    // Return VTT URL for popup to fetch, or error
-    if (vttUrl) {
-      const absoluteUrl = vttUrl.startsWith("/") ? window.location.origin + vttUrl : vttUrl;
-      return {
-        vttUrl: absoluteUrl,
-        title: getVideoTitle(),
-        url: window.location.href,
-        courseSlug: getCourseSlug()
-      };
-    }
-
-    return { error: "No transcript found. Make sure this is a Coursera video page with subtitles." };
+    return { error: "No transcript found. Open the Transcript tab on the Coursera video page and try again." };
   }
 
   // ─── Trigger extraction on the active tab ──────────────────────────
@@ -454,22 +386,23 @@
       if (!tab.url || !tab.url.includes("coursera.org")) {
         button.innerHTML = originalText;
         button.disabled = false;
-        showFlash("⚠ Navigate to a Coursera video page first.");
+        showFlash("⚠ Navigate to a supported video page first.");
         return;
       }
 
       chrome.scripting.executeScript(
         { target: { tabId: tab.id }, func: extractionScript },
         (results) => {
-          button.innerHTML = originalText;
-          button.disabled = false;
-
           if (chrome.runtime.lastError) {
+            button.innerHTML = originalText;
+            button.disabled = false;
             showFlash("⚠ " + chrome.runtime.lastError.message);
             return;
           }
 
           if (!results || !results[0] || !results[0].result) {
+            button.innerHTML = originalText;
+            button.disabled = false;
             showFlash("⚠ Extraction failed — no results returned.");
             return;
           }
@@ -477,63 +410,49 @@
           const result = results[0].result;
 
           if (result.error) {
+            button.innerHTML = originalText;
+            button.disabled = false;
             showFlash("⚠ " + result.error);
             return;
           }
 
           // If we got a direct transcript (DOM scraping worked)
           if (result.transcript) {
+            button.innerHTML = originalText;
+            button.disabled = false;
             saveAndDisplay(result);
             return;
           }
 
-          // If we got a VTT URL (need to fetch and parse)
-          if (result.vttUrl) {
-            button.innerHTML = "⏳ Fetching VTT...";
-            button.disabled = true;
+          // If panel was just opened, retry after a delay
+          if (result.retryNeeded) {
+            button.innerHTML = "⏳ Opening panel...";
+            setTimeout(() => {
+              chrome.scripting.executeScript(
+                { target: { tabId: tab.id }, func: extractionScript },
+                (retryResults) => {
+                  button.innerHTML = originalText;
+                  button.disabled = false;
 
-            // Fetch VTT via the content script (same origin)
-            chrome.scripting.executeScript(
-              {
-                target: { tabId: tab.id },
-                func: (url) => {
-                  return fetch(url, { credentials: "include" })
-                    .then((r) => r.text())
-                    .catch(() => null);
-                },
-                args: [result.vttUrl]
-              },
-              (fetchResults) => {
-                button.innerHTML = originalText;
-                button.disabled = false;
+                  if (!retryResults || !retryResults[0] || !retryResults[0].result) {
+                    showFlash("⚠ Panel opened but transcript not ready. Try again.");
+                    return;
+                  }
 
-                if (!fetchResults || !fetchResults[0] || !fetchResults[0].result) {
-                  showFlash("⚠ Failed to fetch subtitle file.");
-                  return;
+                  const retryResult = retryResults[0].result;
+                  if (retryResult.transcript) {
+                    saveAndDisplay(retryResult);
+                  } else {
+                    showFlash("⚠ Panel opened but transcript not loaded yet. Try again.");
+                  }
                 }
-
-                const vttText = fetchResults[0].result;
-                const cues = parseVTT(vttText);
-
-                if (!cues.length) {
-                  showFlash("⚠ Subtitle file was empty.");
-                  return;
-                }
-
-                const merged = mergeCuesIntoParagraphs(cues);
-
-                saveAndDisplay({
-                  title: result.title,
-                  transcript: merged.plain,
-                  withTimestamps: merged.withTimestamps,
-                  url: result.url,
-                  courseSlug: result.courseSlug
-                });
-              }
-            );
+              );
+            }, 2000);
             return;
           }
 
+          button.innerHTML = originalText;
+          button.disabled = false;
           showFlash("⚠ Could not extract transcript.");
         }
       );
@@ -662,4 +581,7 @@
 
   // ─── Init ───────────────────────────────────────────────────────────
   loadStorage();
+
+  } // end initMainApp
+
 })();

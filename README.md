@@ -1,11 +1,24 @@
-# Coursera Transcript Extractor
+> **⚠️ IMPORTANT LEGAL NOTICE**
+>
+> This extension may conflict with Coursera's Terms of Use. Specifically, Coursera's Acceptable Use Policy
+> (Section 3) prohibits "any form of content, data, or text scraping (including but not limited to screen scraping,
+> web harvesting, or web data extracting) through manual, mechanical, or automated means." While this tool only
+> reads text already rendered on your screen (mimicking manual copy-paste), it technically qualifies as automated
+> extraction under Coursera's broad definition. **By downloading, installing, or using this extension, you
+> acknowledge this risk and accept full legal responsibility for your use.** This tool is provided "as-is" with
+> no warranty. The developer(s) assume no liability for any consequences including account suspension or
+> legal action. See the full [Disclaimer](#disclaimer) below.
 
-A Chrome Extension (Manifest V3) that extracts full transcripts from Coursera video lectures with one click. Get clean, timestamped text you can paste into an AI chatbot, save as notes, or download as a file — without manually copying from the sidebar.
+---
+
+# Transcript Extractor for Video Lectures
+
+A Chrome Extension (Manifest V3) that extracts full transcripts from video lectures with one click. Get clean, timestamped text you can save as notes or download as a file — without manually copying from the sidebar.
 
 ## Features
 
-- **VTT-Based Extraction** — Fetches subtitles directly from the video's `<track>` element. Works even when the transcript panel is closed.
-- **Auto-Open Transcript Panel** — If VTT extraction isn't available, the extension automatically opens the transcript sidebar and scrapes the DOM.
+- **DOM-Only Extraction** — Reads transcript text directly from the rendered page. Zero API calls to Coursera's servers.
+- **Auto-Open Transcript Panel** — If the sidebar is closed, the extension automatically opens it, waits for it to render, then scrapes.
 - **Transcript History** — Stores the last 20 extracted transcripts. Click any entry in the popup to revisit it.
 - **Search Within Transcript** — Full-text search with match highlighting, match counter, and `Enter`/`Shift+Enter` to cycle through results.
 - **Keyboard Shortcut** — Press `Alt+T` on any Coursera video page to extract without opening the popup.
@@ -18,12 +31,14 @@ A Chrome Extension (Manifest V3) that extracts full transcripts from Coursera vi
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/thatengineerguy21/coursera-transcript-extractor.git
+   git clone https://github.com/your-username/transcript-extractor-for-lectures.git
    ```
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (toggle in the top-right corner).
 4. Click **Load unpacked** and select the project directory.
 5. The extension icon appears in your toolbar. Pin it for quick access.
+
+> **⚠️ Why not the Chrome Web Store?** Publishing an extension that references a trademarked name ("Coursera") to the public Web Store may trigger automated brand-protection takedowns. Distributing via GitHub + "Load unpacked" keeps the project accessible while staying under the radar.
 
 ## Usage
 
@@ -52,47 +67,38 @@ Press **`Alt+T`** on any Coursera video page. The transcript is extracted in the
 
 ## How It Works
 
-The extension uses a three-stage extraction pipeline with automatic fallback:
+The extension uses a two-stage extraction pipeline with automatic fallback:
 
 ```
 ┌─────────────────────────────────────────────────┐
-│          Extraction Pipeline (Priority)          │
+│     Extraction Pipeline (DOM-Only)             │
 ├─────────────────────────────────────────────────┤
-│                                                  │
-│  1. VTT Fetch (preferred)                        │
-│     └─ Find <track> element in <video>           │
-│     └─ Fetch the .vtt subtitle file (same-origin)│
-│     └─ Parse WebVTT cues → merge into paragraphs │
-│                                                  │
-│  2. DOM Scraping (fallback)                      │
+│                                                 │
+│  1. DOM Scraping (primary)                       │
 │     └─ Query .rc-Transcript → .rc-Paragraph      │
 │     └─ Extract timestamps + phrase spans         │
-│                                                  │
-│  3. Auto-Open + Retry (last resort)              │
+│     └─ Clean text, join, return                 │
+│                                                 │
+│  2. Auto-Open + Retry (fallback)                 │
 │     └─ Click transcript panel button             │
 │        (data-testid="item-tool-panel-button-     │
 │         transcript")                             │
 │     └─ Wait up to 3s for panel to render         │
 │     └─ Retry DOM scraping                        │
-│                                                  │
+│                                                 │
+│  ✘ No API calls. No fetch(). No VTT downloads.   │
+│    Reads ONLY what's rendered on screen.          │
+│                                                 │
 └─────────────────────────────────────────────────┘
 ```
 
-### VTT Parsing
+### Why DOM-Only?
 
-Coursera videos include a `<track>` element with a signed URL pointing to a WebVTT subtitle file:
+This design deliberately avoids making any `fetch()` calls to Coursera's servers (e.g., subtitle API endpoints). Instead, it reads only text that is already rendered on the user's screen — mimicking a human highlighting and copying text. This approach:
 
-```html
-<track id="en" kind="captions" label="English"
-  src="/api/subtitleAssetProxy.v1/...?fileExtension=vtt"
-  srclang="en">
-```
-
-The extension fetches this file using `fetch()` with `credentials: "include"` (same-origin, authenticated). The VTT is parsed into cues, then consecutive cues are merged into paragraphs when there's a gap greater than 2 seconds between them. This produces natural paragraph breaks rather than one-line-per-cue output.
-
-### DOM Scraping
-
-When VTT is unavailable, the extension falls back to reading the transcript panel DOM:
+- **Won't trigger automated bot detection** or account bans
+- **Requires no network permissions** beyond the host match
+- **Respects the user's authenticated session** without making background requests
 
 ```
 .rc-Transcript
@@ -192,6 +198,7 @@ Coursera is a React single-page application — navigating between lectures does
 | `clipboardWrite` | Copy transcript to clipboard from the popup |
 | `downloads` | Download transcript as a `.txt` file |
 | `storage` | Persist transcripts and history in `chrome.storage.local` |
+| `alarms` | Service-worker-safe badge clearing (replaces unreliable `setTimeout`) |
 | `*://*.coursera.org/*` | Host permission — content script only runs on Coursera |
 
 ## Privacy
@@ -203,16 +210,38 @@ This extension is completely offline and private:
 - **No analytics, telemetry, or tracking.** Zero third-party scripts.
 - **No server component.** The extension runs entirely client-side.
 
-## Known Limitations
+## Disclaimer
 
-| Limitation | Details |
-|------------|---------|
-| **Videos without subtitles** | If a Coursera video has no uploaded subtitles (no `<track>` element and no transcript panel), extraction will fail. This is rare but possible for some older or third-party content. |
-| **Non-English transcripts** | The extension prioritizes English subtitles but falls back to whatever language is available. Multi-language selection is not yet supported. |
-| **CSS class instability** | Coursera uses CSS Modules, so class names like `.css-mlsl36` can change between deployments. The extension uses multiple fallback selectors, but a Coursera redesign could break DOM scraping. VTT extraction is unaffected. |
-| **History limit** | Only the 20 most recent transcripts are stored. Older entries are evicted automatically. |
-| **Keyboard shortcut conflicts** | `Alt+T` may conflict with other extensions or browser features. Customize it at `chrome://extensions/shortcuts`. |
-| **Auto-open timing** | The auto-open panel fallback waits up to 3 seconds for the transcript panel to render. On very slow connections, this may not be enough. |
+> **⚠️ LEGAL DISCLAIMER — READ CAREFULLY**
+>
+> **Terms of Service Conflict:** Coursera's Terms of Use (effective January 1, 2026), specifically the
+> Acceptable Use Policy Section 3, state: *"Without prior written consent from us, you also aren't allowed
+> to visit or use our Services for any form of content, data, or text scraping (including but not limited
+> to screen scraping, web harvesting, or web data extracting) through manual, mechanical, or automated
+> means including by the use of bots or other similar software."* This extension programmatically reads
+> DOM elements rendered on your screen, which may constitute "screen scraping through automated means"
+> under this clause.
+>
+> **Your Responsibility:** By using this extension, you accept full legal responsibility for ensuring
+> your use complies with all applicable terms of service, laws, and regulations. The developer(s) of this
+> extension provide it solely as an educational and accessibility aid for personal, non-commercial use.
+>
+> **No Warranty:** This extension is provided "AS IS" without warranty of any kind, express or implied.
+> In no event shall the developer(s) be held liable for any claim, damages, account suspension,
+> termination, or other consequence arising from the use of this software.
+>
+> **Prohibited Uses:** You must NOT use this tool for:
+> - Bulk or systematic content extraction
+> - Content redistribution, republishing, or reselling
+> - Training, fine-tuning, or developing AI/ML models
+> - Any commercial purpose whatsoever
+> - Any activity that violates Coursera's Terms of Use
+>
+> **Not Affiliated:** This project is not affiliated with, endorsed by, sponsored by, or approved by
+> Coursera, Inc. "Coursera" is a registered trademark of Coursera, Inc.
+
+By downloading, installing, or using this extension, you represent that you have read, understood, and
+agreed to the above terms. If you do not agree, do not use this extension.
 
 ## License
 

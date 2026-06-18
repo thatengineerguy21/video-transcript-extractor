@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Coursera Transcript Extractor",
+  "name": "Transcript Extractor for Video Lectures",
   "version": "2.0.0",
-  "description": "Extract full transcripts from Coursera video lectures with one click. Copy or download clean text for summarization.",
+  "description": "Extract full transcripts from online video lectures with one click. Copy or download clean text for note-taking and accessibility.",
   "permissions": [
     "activeTab",
     "scripting",
     "clipboardWrite",
     "downloads",
-    "storage"
+    "storage",
+    "alarms"
   ],
   "host_permissions": [
     "*://*.coursera.org/*"

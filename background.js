@@ -1,13 +1,31 @@
 /**
- * Coursera Transcript Extractor — Background Service Worker (v2)
+ * Transcript Extractor for Video Lectures — Background Service Worker (v2)
  *
  * Handles:
  * 1. "transcriptExtracted" messages — saves to storage + history
- * 2. Badge indicator when transcript is ready
+ * 2. Badge indicator when transcript is ready (via chrome.alarms)
  * 3. Alt+T keyboard shortcut to trigger extraction on the active tab
+ * 4. onInstalled initialization
  */
 
 const MAX_HISTORY = 20;
+const BADGE_ALARM_NAME = "clearBadge";
+
+// ─── Extension lifecycle ──────────────────────────────────────────────
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") {
+    // Initialize default storage on first install
+    chrome.storage.local.set({ transcriptHistory: [] });
+  }
+  // Future: handle "update" for data migrations between versions
+});
+
+// ─── Alarm listener (service-worker-safe badge clearing) ──────────────
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === BADGE_ALARM_NAME) {
+    chrome.action.setBadgeText({ text: "" });
+  }
+});
 
 // ─── Save transcript to storage + history ─────────────────────────────
 function saveTranscript(data, sendResponse) {
@@ -49,10 +67,11 @@ function saveTranscript(data, sendResponse) {
     };
 
     chrome.storage.local.set(storagePayload, () => {
-      // Show a ✓ badge for 5 seconds
+      // Show a ✓ badge, then clear it after ~5 seconds via chrome.alarms
+      // (setTimeout is unreliable in service workers — they can terminate early)
       chrome.action.setBadgeText({ text: "✓" });
       chrome.action.setBadgeBackgroundColor({ color: "#0056D2" });
-      setTimeout(() => chrome.action.setBadgeText({ text: "" }), 5000);
+      chrome.alarms.create(BADGE_ALARM_NAME, { delayInMinutes: 5 / 60 });
 
       if (sendResponse) sendResponse({ success: true });
     });

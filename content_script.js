@@ -1,8 +1,12 @@
 /**
- * Coursera Transcript Extractor — Content Script (v2)
+ * Transcript Extractor for Video Lectures — Content Script (v2)
  *
- * Improvements over v1:
- * 1. VTT-based extraction — fetches transcript from <track> element, no panel needed
+ * Design principle: DOM-parsing only. This extension NEVER makes API calls
+ * to Coursera's servers. It only reads text already rendered on the user's
+ * screen, mimicking a human highlighting and copying text.
+ *
+ * Features:
+ * 1. DOM scraping from the transcript sidebar panel
  * 2. Auto-opens transcript panel if closed (using data-testid selector)
  * 3. Better video title extraction from h1.video-name
  * 4. Course slug extraction for history grouping
@@ -53,168 +57,9 @@
     return match ? match[1] : "";
   }
 
-  // ─── Utility: format seconds to MM:SS or H:MM:SS ───────────────────
-  function formatTimestamp(totalSeconds) {
-    const hrs = Math.floor(totalSeconds / 3600);
-    const mins = Math.floor((totalSeconds % 3600) / 60);
-    const secs = Math.floor(totalSeconds % 60);
-
-    if (hrs > 0) {
-      return hrs + ":" + String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
-    }
-    return mins + ":" + String(secs).padStart(2, "0");
-  }
-
-  // ─── VTT Parser ────────────────────────────────────────────────────
-  function parseVTT(vttText) {
-    const lines = vttText.split(/\r?\n/);
-    const cues = [];
-    let i = 0;
-
-    // Skip header
-    while (i < lines.length && !lines[i].includes("-->")) {
-      i++;
-    }
-
-    while (i < lines.length) {
-      const line = lines[i];
-
-      // Look for timestamp line: "00:00:07.640 --> 00:00:11.050"
-      const match = line.match(
-        /(\d{2}):(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[.,](\d{3})/
-      );
-
-      if (match) {
-        const startSecs =
-          parseInt(match[1]) * 3600 +
-          parseInt(match[2]) * 60 +
-          parseInt(match[3]) +
-          parseInt(match[4]) / 1000;
-
-        // Collect text lines until blank line or next cue
-        i++;
-        const textParts = [];
-        while (i < lines.length && lines[i].trim() !== "" && !lines[i].includes("-->")) {
-          // Strip VTT tags like <c>, </c>, <v Name>, etc.
-          const cleaned = lines[i]
-            .replace(/<[^>]+>/g, "")
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&nbsp;/g, " ")
-            .trim();
-          if (cleaned) textParts.push(cleaned);
-          i++;
-        }
-
-        if (textParts.length > 0) {
-          cues.push({
-            startTime: startSecs,
-            text: textParts.join(" ")
-          });
-        }
-      } else {
-        i++;
-      }
-    }
-
-    return cues;
-  }
-
-  // ─── Merge VTT cues into paragraphs ─────────────────────────────────
-  // Groups consecutive cues into paragraphs when there's a gap > 2s
-  function mergeCuesIntoParagraphs(cues) {
-    if (!cues.length) return { plain: "", withTimestamps: "" };
-
-    const GAP_THRESHOLD = 2.0; // seconds
-    const paragraphs = [];
-    let currentParagraph = {
-      startTime: cues[0].startTime,
-      texts: [cues[0].text]
-    };
-
-    for (let i = 1; i < cues.length; i++) {
-      const gap = cues[i].startTime - (cues[i - 1].startTime + 3); // rough end estimate
-      if (gap > GAP_THRESHOLD) {
-        paragraphs.push(currentParagraph);
-        currentParagraph = {
-          startTime: cues[i].startTime,
-          texts: [cues[i].text]
-        };
-      } else {
-        currentParagraph.texts.push(cues[i].text);
-      }
-    }
-    paragraphs.push(currentParagraph);
-
-    const plainLines = [];
-    const timestampedLines = [];
-
-    paragraphs.forEach((p) => {
-      const text = p.texts.join(" ");
-      const ts = formatTimestamp(p.startTime);
-      plainLines.push(text);
-      timestampedLines.push("[" + ts + "] " + text);
-    });
-
-    return {
-      plain: plainLines.join("\n"),
-      withTimestamps: timestampedLines.join("\n")
-    };
-  }
-
-  // ─── Method 1: Fetch transcript from VTT <track> element ───────────
-  async function extractFromVTT() {
-    // Find the video element's <track> with captions/subtitles
-    const tracks = document.querySelectorAll("video track[src]");
-    let vttUrl = null;
-
-    for (const track of tracks) {
-      const src = track.getAttribute("src");
-      if (src && (src.includes("subtitleAssetProxy") || src.includes("fileExtension=vtt"))) {
-        vttUrl = src;
-        break;
-      }
-    }
-
-    // Fallback: any English track
-    if (!vttUrl) {
-      for (const track of tracks) {
-        if (track.srclang === "en" || track.label === "English") {
-          vttUrl = track.getAttribute("src");
-          break;
-        }
-      }
-    }
-
-    // Last resort: any track
-    if (!vttUrl && tracks.length > 0) {
-      vttUrl = tracks[0].getAttribute("src");
-    }
-
-    if (!vttUrl) return null;
-
-    // Make it absolute if needed
-    if (vttUrl.startsWith("/")) {
-      vttUrl = window.location.origin + vttUrl;
-    }
-
-    try {
-      const response = await fetch(vttUrl, { credentials: "include" });
-      if (!response.ok) return null;
-
-      const vttText = await response.text();
-      const cues = parseVTT(vttText);
-      if (!cues.length) return null;
-
-      return mergeCuesIntoParagraphs(cues);
-    } catch (err) {
-      console.warn("[CTE] VTT fetch failed:", err);
-      return null;
-    }
-  }
-
-  // ─── Method 2: DOM scraping from transcript panel ───────────────────
+  // ─── DOM scraping from transcript panel ─────────────────────────────
+  // This is the ONLY extraction method. We never fetch from Coursera's
+  // API — we only read what's already rendered in the DOM.
   function extractFromDOM() {
     const root = document.querySelector(".rc-Transcript");
     if (!root) return null;
@@ -282,17 +127,13 @@
     return false;
   }
 
-  // ─── Combined extraction (VTT first, DOM fallback) ──────────────────
+  // ─── Combined extraction (DOM-only) ─────────────────────────────────
   async function extractTranscript() {
-    // Method 1: VTT — works without transcript panel open
-    const vttResult = await extractFromVTT();
-    if (vttResult) return vttResult;
-
-    // Method 2: DOM scraping — try existing panel
+    // Method 1: DOM scraping — try existing panel
     const domResult = extractFromDOM();
     if (domResult) return domResult;
 
-    // Method 3: Auto-open panel, wait, then DOM scrape
+    // Method 2: Auto-open panel, wait, then DOM scrape
     const opened = autoOpenTranscriptPanel();
     if (opened) {
       // Wait for panel to render (up to 3 seconds)
